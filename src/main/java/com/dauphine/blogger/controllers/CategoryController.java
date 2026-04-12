@@ -7,8 +7,10 @@ import com.dauphine.blogger.dto.UpdateCategoryRequest;
 import com.dauphine.blogger.services.CategoryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 
@@ -28,37 +30,39 @@ public class CategoryController {
             summary = "Get all categories",
             description = "Retrieve all categories or filter like name"
     )
-    public List<Category> getAll(@RequestParam(required = false) String name) {
-        return name == null || name.isBlank()
+    public ResponseEntity<List<Category>> getAll(@RequestParam(required = false) String name) {
+        List<Category> categories = name == null || name.isBlank()
                 ? categoryService.getAll()
                 : categoryService.getAllLikeName(name);
+        return ResponseEntity.ok(categories);
     }
 
 
     @Operation(summary = "Retrieve a category by id")
     @GetMapping("/{id}")
-    public Category getCategoryById(@PathVariable UUID id) throws CategoryNotFoundByIdException {
-        return categoryService.getById(id);
+    public ResponseEntity<Category> getCategoryById(@PathVariable UUID id) throws CategoryNotFoundByIdException {
+        return ResponseEntity.ok(categoryService.getById(id));
     }
 
     @Operation(summary = "Create a new category")
     @PostMapping
-    public Category createCategory(@RequestBody CreationCategoryRequest request) {
-        return categoryService.create(request.name());
+    public ResponseEntity<Category> createCategory(@RequestBody CreationCategoryRequest request) {
+        Category createdCategory = categoryService.create(request.name());
+        return ResponseEntity.created(URI.create("/v1/categories/" + createdCategory.getId())).body(createdCategory);
     }
 
     @Operation(summary = "Update the name of a category")
     @PutMapping("/{id}")
-    public Category updateCategory(@PathVariable UUID id,
-                                   @RequestBody UpdateCategoryRequest request) throws CategoryNotFoundByIdException {
-        return categoryService.update(id, request.name());
+    public ResponseEntity<Category> updateCategory(@PathVariable UUID id,
+                                                   @RequestBody UpdateCategoryRequest request) throws CategoryNotFoundByIdException {
+        return ResponseEntity.ok(categoryService.update(id, request.name()));
     }
 
     @Operation(summary = "Delete a category")
     @DeleteMapping("/{id}")
-    public String deleteCategory(@PathVariable UUID id) {
+    public ResponseEntity<Void> deleteCategory(@PathVariable UUID id) {
         categoryService.deleteById(id);
-        return "Category deleted";
+        return ResponseEntity.noContent().build();
     }
 
 }
